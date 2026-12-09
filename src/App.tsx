@@ -339,16 +339,40 @@ const AuthenticatedWorkspace: React.FC = () => {
   }, [activePage, isActiveMember, permissions]);
 
   const notifications = useMemo<AppNotification[]>(() => {
-    const list: AppNotification[] = [];
-    for (const r of records.slice(0, 4)) {
-      list.push({
+    const combined: (AppNotification & { sortDate: string })[] = [];
+    for (const r of records.slice(0, 3)) {
+      combined.push({
         id: `rec_${r.id}`,
         title: `${r.lecturerName} (${r.lateMinutes}m late)`,
         detail: `${r.departmentName} · Batch ${r.batchNumber}`,
         timeLabel: formatDateDisplay(r.date),
         targetPage: 'late_arrivals',
+        sortDate: r.date,
       });
     }
+    for (const ex of exchangeRecords.slice(0, 2)) {
+      combined.push({
+        id: `ex_${ex.id}`,
+        title: `Exchange: ${ex.actingLecturerName}`,
+        detail: `${ex.program} · ${ex.conductedModule}`,
+        timeLabel: formatDateDisplay(ex.date),
+        targetPage: 'lecture_exchanges',
+        sortDate: ex.date,
+      });
+    }
+    for (const c of cancellationRecords.slice(0, 2)) {
+      combined.push({
+        id: `can_${c.id}`,
+        title: `${c.status}: ${c.lecturerName}`,
+        detail: `${c.batchNumber} · ${c.moduleName}`,
+        timeLabel: formatDateDisplay(c.date),
+        targetPage: 'lecture_cancellations',
+        sortDate: c.date,
+      });
+    }
+    combined.sort((a, b) => b.sortDate.localeCompare(a.sortDate));
+    const list: AppNotification[] = combined.slice(0, 5).map(({ sortDate: _s, ...item }) => item);
+
     if (permissions.isAdmin && systemSettings?.autoBackupEnabled) {
       list.push({
         id: 'auto_bkp_info',
@@ -361,7 +385,7 @@ const AuthenticatedWorkspace: React.FC = () => {
       });
     }
     return list;
-  }, [records, permissions.isAdmin, systemSettings]);
+  }, [records, exchangeRecords, cancellationRecords, permissions.isAdmin, systemSettings]);
 
   if (!authReady || loadingProfile) {
     return (
@@ -392,8 +416,14 @@ const AuthenticatedWorkspace: React.FC = () => {
       {activePage === 'dashboard' && (
         <DashboardPage
           records={records}
+          exchangeRecords={exchangeRecords}
+          cancellationRecords={cancellationRecords}
           lecturers={lecturers}
           departments={departments}
+          batches={batches}
+          courseModules={courseModules}
+          extraBatchNames={extraBatchNames}
+          extraModuleNames={extraModuleNames}
           loading={loadingData}
           onNavigate={setActivePage}
         />
