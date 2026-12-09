@@ -1,0 +1,6 @@
+{
+  "name": "BCAS ScheduleHub",
+  "description": "BCAS City Campus – Schedule Management System & Lecturer Late Arrival Tracker",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

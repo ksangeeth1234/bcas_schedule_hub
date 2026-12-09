@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["admin", "edit_only", "view_only", "data_manager", "pending"] },
+        "canGenerateReports": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "canGenerateReports", "active", "createdAt", "updatedAt"]
+    },
+    "UserInvite": {
+      "title": "UserInvite",
+      "description": "Pre-authorized user role and permission assignment managed by Admin.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "role": { "type": "string", "enum": ["admin", "edit_only", "view_only", "data_manager"] },
+        "canGenerateReports": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "canGenerateReports", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "BCAS academic department master record.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "hodName": { "type": "string", "maxLength": 120 },
+        "hodCode": { "type": "string", "maxLength": 32 },
+        "deputyHodNames": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "shortName", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Lecturer": {
+      "title": "Lecturer",
+      "description": "BCAS academic staff / lecturer master record.",
+      "type": "object",
+      "properties": {
+        "staffCode": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "nameLower": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "designation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "facultyType": { "type": "string", "enum": ["Internal", "Visiting"] },
+        "normHours": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffCode", "name", "nameLower", "departmentId", "departmentName", "designation", "facultyType", "normHours", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "LateArrival": {
+      "title": "LateArrival",
+      "description": "Lecturer late arrival incident record.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "year": { "type": "integer" },
+        "month": { "type": "integer" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "scheduledStartTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "scheduledEndTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "actualStartTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "lateMinutes": { "type": "integer" },
+        "lecturerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lecturerCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "lecturerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "batchNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 200 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "year", "month", "yearMonth", "scheduledStartTime", "scheduledEndTime", "actualStartTime", "lateMinutes", "lecturerId", "lecturerCode", "lecturerName", "departmentId", "departmentName", "batchNumber", "reason", "createdBy", "createdByEmail", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "SystemModule": {
+      "title": "SystemModule",
+      "description": "Registered modular subsystem configuration.",
+      "type": "object",
+      "properties": {
+        "moduleKey": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "version": { "type": "string", "maxLength": 20 },
+        "enabled": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moduleKey", "name", "description", "version", "enabled", "updatedBy", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable audit log entry.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorName": { "type": "string", "maxLength": 150 },
+        "actorRole": { "type": "string", "maxLength": 32 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorEmail", "actorName", "actorRole", "timestamp"]
+    },
+    "BackupHistory": {
+      "title": "BackupHistory",
+      "description": "Metadata record for a Firestore database backup snapshot.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "backupType": { "type": "string", "enum": ["manual", "auto", "pre_restore"] },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "sizeBytes": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "totalRecords": { "type": "integer" },
+        "departmentCount": { "type": "integer" },
+        "lecturerCount": { "type": "integer" },
+        "lateArrivalCount": { "type": "integer" },
+        "inviteCount": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "backupType", "status", "sizeBytes", "chunkCount", "totalRecords", "departmentCount", "lecturerCount", "lateArrivalCount", "inviteCount", "createdBy", "createdByEmail", "createdAt"]
+    },
+    "BackupChunk": {
+      "title": "BackupChunk",
+      "description": "Native Firestore chunk storing backed up collection documents.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": { "type": "integer" },
+        "collectionName": { "type": "string", "enum": ["departments", "lecturers", "late_arrivals", "user_invites", "system_settings", "modules"] },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chunkIndex", "collectionName", "items", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global application settings.",
+      "type": "object",
+      "properties": {
+        "timezone": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "autoBackupEnabled": { "type": "boolean" },
+        "autoBackupIntervalHours": { "type": "integer" },
+        "lastAutoBackupAt": { "type": "string", "maxLength": 64 },
+        "masterDataSeeded": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["timezone", "autoBackupEnabled", "autoBackupIntervalHours", "masterDataSeeded", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user accounts and RBAC permissions."
+    },
+    "/user_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/UserInvite" },
+      "description": "Admin-managed user role assignments keyed by normalized email."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "BCAS master academic departments."
+    },
+    "/lecturers/{lecturerId}": {
+      "schema": { "$ref": "#/entities/Lecturer" },
+      "description": "BCAS master lecturer directory."
+    },
+    "/late_arrivals/{recordId}": {
+      "schema": { "$ref": "#/entities/LateArrival" },
+      "description": "Lecturer late arrival incident records."
+    },
+    "/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/SystemModule" },
+      "description": "Registered modular application subsystems."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable activity audit trail."
+    },
+    "/backup_history/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupHistory" },
+      "description": "Backup snapshot metadata."
+    },
+    "/backup_history/{backupId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/BackupChunk" },
+      "description": "Chunked backup records."
+    },
+    "/system_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "System-wide configuration including Asia/Colombo timezone and auto-backup settings."
+    }
+  }
+}

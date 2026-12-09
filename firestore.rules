@@ -1,0 +1,516 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Primitive Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 3;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email.lower() in ['sof23b215@uovt.ac.lk', 'admin@bcas.lk'];
+    }
+
+    function isBootstrappedStandardUser() {
+      return isVerified()
+        && request.auth.token.email.lower() == 'user@bcas.lk';
+    }
+
+    function userDocExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isActiveUser() {
+      return isBootstrappedAdmin()
+        || (isVerified() && userDocExists(request.auth.uid) && userDoc(request.auth.uid).active == true && userDoc(request.auth.uid).role != 'pending');
+    }
+
+    function hasRole(roleName) {
+      return isVerified()
+        && userDocExists(request.auth.uid)
+        && userDoc(request.auth.uid).active == true
+        && userDoc(request.auth.uid).role == roleName;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || hasRole('admin');
+    }
+
+    function canEditRecords() {
+      return isBootstrappedAdmin()
+        || (
+          isVerified()
+          && userDocExists(request.auth.uid)
+          && userDoc(request.auth.uid).active == true
+          && userDoc(request.auth.uid).role in ['admin', 'data_manager', 'edit_only']
+        );
+    }
+
+    function canDeleteRecords() {
+      return isBootstrappedAdmin()
+        || (
+          isVerified()
+          && userDocExists(request.auth.uid)
+          && userDoc(request.auth.uid).active == true
+          && userDoc(request.auth.uid).role in ['admin', 'data_manager']
+        );
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function normalizedEmailId(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Helpers (Blueprint Sync)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'canGenerateReports', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'canGenerateReports', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 150
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128))
+        && data.role in ['admin', 'edit_only', 'view_only', 'data_manager', 'pending']
+        && data.canGenerateReports is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserInvite(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'canGenerateReports', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'canGenerateReports', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 150
+        && data.role in ['admin', 'edit_only', 'view_only', 'data_manager']
+        && data.canGenerateReports is bool
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll(['code', 'name', 'shortName', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'name', 'shortName', 'hodName', 'hodCode', 'deputyHodNames', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.shortName is string && data.shortName.size() >= 2 && data.shortName.size() <= 40
+        && (!('hodName' in data) || (data.hodName is string && data.hodName.size() <= 120))
+        && (!('hodCode' in data) || (data.hodCode is string && data.hodCode.size() <= 32))
+        && (!('deputyHodNames' in data) || (data.deputyHodNames is string && data.deputyHodNames.size() <= 240))
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLecturer(data) {
+      return data.keys().hasAll(['staffCode', 'name', 'nameLower', 'departmentId', 'departmentName', 'designation', 'facultyType', 'normHours', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['staffCode', 'name', 'nameLower', 'departmentId', 'departmentName', 'designation', 'facultyType', 'normHours', 'status', 'email', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.staffCode is string && data.staffCode.size() >= 2 && data.staffCode.size() <= 32 && data.staffCode.matches('^[A-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 150
+        && data.nameLower is string && data.nameLower.size() >= 2 && data.nameLower.size() <= 150
+        && isValidId(data.departmentId)
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.designation is string && data.designation.size() >= 2 && data.designation.size() <= 120
+        && data.facultyType in ['Internal', 'Visiting']
+        && (data.normHours is int || data.normHours is float) && data.normHours >= 0 && data.normHours <= 250
+        && data.status in ['Active', 'Inactive']
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLateArrival(data) {
+      return data.keys().hasAll(['date', 'year', 'month', 'yearMonth', 'scheduledStartTime', 'scheduledEndTime', 'actualStartTime', 'lateMinutes', 'lecturerId', 'lecturerCode', 'lecturerName', 'departmentId', 'departmentName', 'batchNumber', 'reason', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'year', 'month', 'yearMonth', 'scheduledStartTime', 'scheduledEndTime', 'actualStartTime', 'lateMinutes', 'lecturerId', 'lecturerCode', 'lecturerName', 'departmentId', 'departmentName', 'batchNumber', 'reason', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.yearMonth is string && data.yearMonth.size() == 7 && data.yearMonth.matches('^\\d{4}-\\d{2}$')
+        && data.scheduledStartTime is string && data.scheduledStartTime.size() == 5 && data.scheduledStartTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && data.scheduledEndTime is string && data.scheduledEndTime.size() == 5 && data.scheduledEndTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && data.actualStartTime is string && data.actualStartTime.size() == 5 && data.actualStartTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')
+        && data.lateMinutes is int && data.lateMinutes >= 0 && data.lateMinutes <= 720
+        && isValidId(data.lecturerId)
+        && data.lecturerCode is string && data.lecturerCode.size() >= 2 && data.lecturerCode.size() <= 32
+        && data.lecturerName is string && data.lecturerName.size() >= 2 && data.lecturerName.size() <= 150
+        && isValidId(data.departmentId)
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.batchNumber is string && data.batchNumber.size() >= 1 && data.batchNumber.size() <= 80
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 200
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSystemModule(data) {
+      return data.keys().hasAll(['moduleKey', 'name', 'description', 'version', 'enabled', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['moduleKey', 'name', 'description', 'version', 'enabled', 'updatedBy', 'updatedAt'])
+        && data.moduleKey is string && data.moduleKey.size() >= 2 && data.moduleKey.size() <= 64 && data.moduleKey.matches('^[a-z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 400
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 20
+        && data.enabled is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'summary', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'timestamp'])
+        && data.keys().hasOnly(['action', 'entityType', 'entityId', 'summary', 'details', 'actorUid', 'actorEmail', 'actorName', 'actorRole', 'timestamp'])
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 64
+        && data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 64
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 300
+        && (!('details' in data) || (data.details is string && data.details.size() <= 1000))
+        && data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 200
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 150
+        && data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 32
+        && data.timestamp == request.time;
+    }
+
+    function isValidBackupHistory(data) {
+      return data.keys().hasAll(['label', 'backupType', 'status', 'sizeBytes', 'chunkCount', 'totalRecords', 'departmentCount', 'lecturerCount', 'lateArrivalCount', 'inviteCount', 'createdBy', 'createdByEmail', 'createdAt'])
+        && data.keys().hasOnly(['label', 'backupType', 'status', 'sizeBytes', 'chunkCount', 'totalRecords', 'departmentCount', 'lecturerCount', 'lateArrivalCount', 'inviteCount', 'createdBy', 'createdByEmail', 'createdAt'])
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 150
+        && data.backupType in ['manual', 'auto', 'pre_restore']
+        && data.status in ['completed', 'failed']
+        && data.sizeBytes is int && data.sizeBytes >= 0
+        && data.chunkCount is int && data.chunkCount >= 0
+        && data.totalRecords is int && data.totalRecords >= 0
+        && data.departmentCount is int && data.departmentCount >= 0
+        && data.lecturerCount is int && data.lecturerCount >= 0
+        && data.lateArrivalCount is int && data.lateArrivalCount >= 0
+        && data.inviteCount is int && data.inviteCount >= 0
+        && data.createdBy is string && data.createdBy == request.auth.uid
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 200
+        && data.createdAt == request.time;
+    }
+
+    function isValidBackupChunk(data) {
+      return data.keys().hasAll(['chunkIndex', 'collectionName', 'items', 'createdAt'])
+        && data.keys().hasOnly(['chunkIndex', 'collectionName', 'items', 'createdAt'])
+        && data.chunkIndex is int && data.chunkIndex >= 0
+        && data.collectionName in ['departments', 'lecturers', 'late_arrivals', 'user_invites', 'system_settings', 'modules']
+        && data.items is list && data.items.size() <= 250
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt == request.time;
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll(['timezone', 'autoBackupEnabled', 'autoBackupIntervalHours', 'masterDataSeeded', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['timezone', 'autoBackupEnabled', 'autoBackupIntervalHours', 'lastAutoBackupAt', 'masterDataSeeded', 'updatedBy', 'updatedAt'])
+        && data.timezone is string && data.timezone.size() >= 3 && data.timezone.size() <= 64
+        && data.autoBackupEnabled is bool
+        && data.autoBackupIntervalHours is int && data.autoBackupIntervalHours >= 1 && data.autoBackupIntervalHours <= 720
+        && (!('lastAutoBackupAt' in data) || (data.lastAutoBackupAt is string && data.lastAutoBackupAt.size() <= 64))
+        && data.masterDataSeeded is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // 1. users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().uid == userId)
+          || (
+            isOwner(userId)
+            && incoming().uid == request.auth.uid
+            && incoming().email.lower() == request.auth.token.email.lower()
+            && (
+              (
+                exists(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email)))
+                && get(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email))).data.active == true
+                && incoming().role == get(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email))).data.role
+                && incoming().canGenerateReports == get(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email))).data.canGenerateReports
+                && incoming().active == true
+              )
+              || (
+                !exists(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email)))
+                && isBootstrappedStandardUser()
+                && incoming().role == 'edit_only'
+                && incoming().canGenerateReports == false
+                && incoming().active == true
+              )
+              || (
+                !exists(/databases/$(database)/documents/user_invites/$(normalizedEmailId(request.auth.token.email)))
+                && !isBootstrappedStandardUser()
+                && incoming().role == 'pending'
+                && incoming().canGenerateReports == false
+                && incoming().active == false
+              )
+            )
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'canGenerateReports', 'active', 'updatedAt']))
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().canGenerateReports == existing().canGenerateReports
+            && incoming().active == existing().active
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // 2. user_invites (Admin-managed role directory; invitee can read own invite doc)
+    match /user_invites/{inviteId} {
+      allow get: if isValidId(inviteId) && isVerified() && (
+        isAdmin()
+        || (('email' in request.auth.token) && request.auth.token.email is string && inviteId == normalizedEmailId(request.auth.token.email))
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidId(inviteId)
+        && isAdmin()
+        && isValidUserInvite(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(inviteId)
+        && isAdmin()
+        && isValidUserInvite(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'canGenerateReports', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(inviteId) && isAdmin();
+    }
+
+    // 3. departments (Master data)
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(deptId)
+        && canEditRecords()
+        && isValidDepartment(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(deptId)
+        && canDeleteRecords()
+        && isValidDepartment(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'shortName', 'hodName', 'hodCode', 'deputyHodNames', 'active', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(deptId) && isAdmin();
+    }
+
+    // 4. lecturers (Master data; Edit-Only and Data Manager can quick-add lecturers)
+    match /lecturers/{lecturerId} {
+      allow get: if isValidId(lecturerId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(lecturerId)
+        && canEditRecords()
+        && isValidLecturer(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(lecturerId)
+        && canDeleteRecords()
+        && isValidLecturer(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['staffCode', 'name', 'nameLower', 'departmentId', 'departmentName', 'designation', 'facultyType', 'normHours', 'status', 'email', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(lecturerId) && isAdmin();
+    }
+
+    // 5. late_arrivals (Core module records)
+    match /late_arrivals/{recordId} {
+      allow get: if isValidId(recordId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(recordId)
+        && canEditRecords()
+        && isValidLateArrival(incoming())
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().lecturerId))
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && incoming().createdBy == request.auth.uid
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(recordId)
+        && canEditRecords()
+        && isValidLateArrival(incoming())
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().lecturerId))
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['date', 'year', 'month', 'yearMonth', 'scheduledStartTime', 'scheduledEndTime', 'actualStartTime', 'lateMinutes', 'lecturerId', 'lecturerCode', 'lecturerName', 'departmentId', 'departmentName', 'batchNumber', 'reason', 'updatedBy', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(recordId) && canEditRecords();
+    }
+
+    // 6. modules (Modular subsystem registry)
+    match /modules/{moduleId} {
+      allow get: if isValidId(moduleId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(moduleId)
+        && isAdmin()
+        && isValidSystemModule(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(moduleId)
+        && isAdmin()
+        && isValidSystemModule(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['moduleKey', 'name', 'description', 'version', 'enabled', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidId(moduleId) && isAdmin();
+    }
+
+    // 7. audit_logs (Append-only for active users, readable only by Admin)
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(logId)
+        && isActiveUser()
+        && isValidAuditLog(incoming());
+
+      allow update, delete: if false;
+    }
+
+    // 8. backup_history & chunks (Admin only)
+    match /backup_history/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(backupId)
+        && isAdmin()
+        && isValidBackupHistory(incoming());
+
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(backupId) && isValidId(chunkId) && isAdmin();
+        allow list: if isValidId(backupId) && isAdmin();
+
+        allow create: if isValidId(backupId)
+          && isValidId(chunkId)
+          && isAdmin()
+          && existsAfter(/databases/$(database)/documents/backup_history/$(backupId))
+          && isValidBackupChunk(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(backupId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    // 9. system_settings (Readable by active users for timezone, writable only by Admin)
+    match /system_settings/{settingId} {
+      allow get: if isValidId(settingId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidSystemSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidSystemSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['timezone', 'autoBackupEnabled', 'autoBackupIntervalHours', 'lastAutoBackupAt', 'masterDataSeeded', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}
