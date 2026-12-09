@@ -185,6 +185,79 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLectureExchange(data) {
+      return data.keys().hasAll(['date', 'year', 'month', 'yearMonth', 'program', 'departmentId', 'departmentName', 'originalModule', 'originalLecturerId', 'originalLecturerCode', 'originalLecturerName', 'conductedModule', 'actingLecturerId', 'actingLecturerCode', 'actingLecturerName', 'remark', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'year', 'month', 'yearMonth', 'program', 'departmentId', 'departmentName', 'originalModule', 'originalLecturerId', 'originalLecturerCode', 'originalLecturerName', 'conductedModule', 'actingLecturerId', 'actingLecturerCode', 'actingLecturerName', 'remark', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.yearMonth is string && data.yearMonth.size() == 7 && data.yearMonth.matches('^\\d{4}-\\d{2}$')
+        && data.program is string && data.program.size() >= 1 && data.program.size() <= 120
+        && isValidId(data.departmentId)
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.originalModule is string && data.originalModule.size() >= 1 && data.originalModule.size() <= 150
+        && isValidId(data.originalLecturerId)
+        && data.originalLecturerCode is string && data.originalLecturerCode.size() >= 2 && data.originalLecturerCode.size() <= 32
+        && data.originalLecturerName is string && data.originalLecturerName.size() >= 2 && data.originalLecturerName.size() <= 150
+        && data.conductedModule is string && data.conductedModule.size() >= 1 && data.conductedModule.size() <= 150
+        && isValidId(data.actingLecturerId)
+        && data.actingLecturerCode is string && data.actingLecturerCode.size() >= 2 && data.actingLecturerCode.size() <= 32
+        && data.actingLecturerName is string && data.actingLecturerName.size() >= 2 && data.actingLecturerName.size() <= 150
+        && data.remark is string && data.remark.size() <= 500
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 200
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBatchCatalog(data) {
+      return data.keys().hasAll(['name', 'nameLower', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'nameLower', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 80
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseModule(data) {
+      return data.keys().hasAll(['name', 'nameLower', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'nameLower', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+        && data.nameLower is string && data.nameLower.size() >= 1 && data.nameLower.size() <= 150
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLectureCancellation(data) {
+      return data.keys().hasAll(['date', 'year', 'month', 'yearMonth', 'batchNumber', 'departmentId', 'departmentName', 'moduleName', 'lecturerId', 'lecturerCode', 'lecturerName', 'status', 'rescheduledConducted', 'remark', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'year', 'month', 'yearMonth', 'batchNumber', 'departmentId', 'departmentName', 'moduleName', 'lecturerId', 'lecturerCode', 'lecturerName', 'status', 'rescheduledDate', 'rescheduledYearMonth', 'rescheduledConducted', 'remark', 'createdBy', 'createdByEmail', 'updatedBy', 'createdAt', 'updatedAt'])
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.year is int && data.year >= 2020 && data.year <= 2100
+        && data.month is int && data.month >= 1 && data.month <= 12
+        && data.yearMonth is string && data.yearMonth.size() == 7 && data.yearMonth.matches('^\\d{4}-\\d{2}$')
+        && data.batchNumber is string && data.batchNumber.size() >= 1 && data.batchNumber.size() <= 80
+        && isValidId(data.departmentId)
+        && data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120
+        && data.moduleName is string && data.moduleName.size() >= 1 && data.moduleName.size() <= 150
+        && isValidId(data.lecturerId)
+        && data.lecturerCode is string && data.lecturerCode.size() >= 2 && data.lecturerCode.size() <= 32
+        && data.lecturerName is string && data.lecturerName.size() >= 2 && data.lecturerName.size() <= 150
+        && data.status in ['Cancelled', 'Re-scheduled']
+        && (!('rescheduledDate' in data) || (data.rescheduledDate is string && (data.rescheduledDate == '' || (data.rescheduledDate.size() == 10 && data.rescheduledDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))))
+        && (!('rescheduledYearMonth' in data) || (data.rescheduledYearMonth is string && (data.rescheduledYearMonth == '' || (data.rescheduledYearMonth.size() == 7 && data.rescheduledYearMonth.matches('^\\d{4}-\\d{2}$')))))
+        && (data.status != 'Re-scheduled' || ('rescheduledDate' in data && data.rescheduledDate is string && data.rescheduledDate.size() == 10))
+        && data.rescheduledConducted is bool
+        && data.remark is string && data.remark.size() <= 500
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 200
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidSystemModule(data) {
       return data.keys().hasAll(['moduleKey', 'name', 'description', 'version', 'enabled', 'updatedBy', 'updatedAt'])
         && data.keys().hasOnly(['moduleKey', 'name', 'description', 'version', 'enabled', 'updatedBy', 'updatedAt'])
@@ -234,7 +307,7 @@ service cloud.firestore {
       return data.keys().hasAll(['chunkIndex', 'collectionName', 'items', 'createdAt'])
         && data.keys().hasOnly(['chunkIndex', 'collectionName', 'items', 'createdAt'])
         && data.chunkIndex is int && data.chunkIndex >= 0
-        && data.collectionName in ['departments', 'lecturers', 'late_arrivals', 'user_invites', 'system_settings', 'modules']
+        && data.collectionName in ['departments', 'lecturers', 'late_arrivals', 'lecture_exchanges', 'lecture_cancellations', 'batches', 'course_modules', 'user_invites', 'system_settings', 'modules']
         && data.items is list && data.items.size() <= 250
         && (data.items.size() == 0 || data.items[0] is map)
         && data.createdAt == request.time;
@@ -430,6 +503,104 @@ service cloud.firestore {
         );
 
       allow delete: if isValidId(recordId) && canEditRecords();
+    }
+
+    // 5b. lecture_exchanges (Mutual Lecture Exchange module records)
+    match /lecture_exchanges/{exchangeId} {
+      allow get: if isValidId(exchangeId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(exchangeId)
+        && canEditRecords()
+        && isValidLectureExchange(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().originalLecturerId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().actingLecturerId))
+        && incoming().createdBy == request.auth.uid
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(exchangeId)
+        && canEditRecords()
+        && isValidLectureExchange(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().originalLecturerId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().actingLecturerId))
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['date', 'year', 'month', 'yearMonth', 'program', 'departmentId', 'departmentName', 'originalModule', 'originalLecturerId', 'originalLecturerCode', 'originalLecturerName', 'conductedModule', 'actingLecturerId', 'actingLecturerCode', 'actingLecturerName', 'remark', 'updatedBy', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(exchangeId) && canEditRecords();
+    }
+
+    // 5c. batches (Reusable batch autocomplete catalog)
+    match /batches/{batchId} {
+      allow get: if isValidId(batchId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(batchId)
+        && canEditRecords()
+        && isValidBatchCatalog(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update, delete: if isValidId(batchId) && isAdmin();
+    }
+
+    // 5d. course_modules (Reusable academic module autocomplete catalog)
+    match /course_modules/{moduleId} {
+      allow get: if isValidId(moduleId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(moduleId)
+        && canEditRecords()
+        && isValidCourseModule(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update, delete: if isValidId(moduleId) && isAdmin();
+    }
+
+    // 5e. lecture_cancellations (Lecture Cancellation & Reschedule module records)
+    match /lecture_cancellations/{cancelId} {
+      allow get: if isValidId(cancelId) && isActiveUser();
+      allow list: if isActiveUser();
+
+      allow create: if isValidId(cancelId)
+        && canEditRecords()
+        && isValidLectureCancellation(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().lecturerId))
+        && incoming().createdBy == request.auth.uid
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(cancelId)
+        && canEditRecords()
+        && isValidLectureCancellation(incoming())
+        && exists(/databases/$(database)/documents/departments/$(incoming().departmentId))
+        && exists(/databases/$(database)/documents/lecturers/$(incoming().lecturerId))
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['date', 'year', 'month', 'yearMonth', 'batchNumber', 'departmentId', 'departmentName', 'moduleName', 'lecturerId', 'lecturerCode', 'lecturerName', 'status', 'rescheduledDate', 'rescheduledYearMonth', 'rescheduledConducted', 'remark', 'updatedBy', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(cancelId) && canEditRecords();
     }
 
     // 6. modules (Modular subsystem registry)

@@ -55,6 +55,17 @@ export const BLUEPRINT_CONSTRAINTS = {
     minLength: 1,
     maxLength: 500,
   },
+  program: {
+    minLength: 1,
+    maxLength: 120,
+  },
+  moduleName: {
+    minLength: 1,
+    maxLength: 150,
+  },
+  remark: {
+    maxLength: 500,
+  },
   auditSummary: {
     minLength: 2,
     maxLength: 300,

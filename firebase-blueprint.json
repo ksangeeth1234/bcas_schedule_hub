@@ -101,6 +101,90 @@
       },
       "required": ["date", "year", "month", "yearMonth", "scheduledStartTime", "scheduledEndTime", "actualStartTime", "lateMinutes", "lecturerId", "lecturerCode", "lecturerName", "departmentId", "departmentName", "batchNumber", "reason", "createdBy", "createdByEmail", "updatedBy", "createdAt", "updatedAt"]
     },
+    "LectureExchange": {
+      "title": "LectureExchange",
+      "description": "Mutual lecture exchange record tracking original and acting lecturers.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "year": { "type": "integer" },
+        "month": { "type": "integer" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "program": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "originalModule": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "originalLecturerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "originalLecturerCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "originalLecturerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "conductedModule": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "actingLecturerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actingLecturerCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "actingLecturerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 200 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "year", "month", "yearMonth", "program", "departmentId", "departmentName", "originalModule", "originalLecturerId", "originalLecturerCode", "originalLecturerName", "conductedModule", "actingLecturerId", "actingLecturerCode", "actingLecturerName", "remark", "createdBy", "createdByEmail", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "BatchCatalog": {
+      "title": "BatchCatalog",
+      "description": "Reusable batch code catalog auto-populated when logging records.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nameLower": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "nameLower", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CourseModuleCatalog": {
+      "title": "CourseModuleCatalog",
+      "description": "Reusable academic module catalog auto-populated when logging records.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "nameLower": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "nameLower", "createdBy", "createdAt", "updatedAt"]
+    },
+    "LectureCancellation": {
+      "title": "LectureCancellation",
+      "description": "Lecture cancellation or rescheduling incident record.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "year": { "type": "integer" },
+        "month": { "type": "integer" },
+        "yearMonth": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^\\d{4}-\\d{2}$" },
+        "batchNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "moduleName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "lecturerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lecturerCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "lecturerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "status": { "type": "string", "enum": ["Cancelled", "Re-scheduled"] },
+        "rescheduledDate": { "type": "string", "maxLength": 10 },
+        "rescheduledYearMonth": { "type": "string", "maxLength": 7 },
+        "rescheduledConducted": { "type": "boolean" },
+        "remark": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 200 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "year", "month", "yearMonth", "batchNumber", "departmentId", "departmentName", "moduleName", "lecturerId", "lecturerCode", "lecturerName", "status", "rescheduledConducted", "remark", "createdBy", "createdByEmail", "updatedBy", "createdAt", "updatedAt"]
+    },
     "SystemModule": {
       "title": "SystemModule",
       "description": "Registered modular subsystem configuration.",
@@ -161,7 +245,7 @@
       "type": "object",
       "properties": {
         "chunkIndex": { "type": "integer" },
-        "collectionName": { "type": "string", "enum": ["departments", "lecturers", "late_arrivals", "user_invites", "system_settings", "modules"] },
+        "collectionName": { "type": "string", "enum": ["departments", "lecturers", "late_arrivals", "lecture_exchanges", "lecture_cancellations", "batches", "course_modules", "user_invites", "system_settings", "modules"] },
         "items": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -203,6 +287,22 @@
     "/late_arrivals/{recordId}": {
       "schema": { "$ref": "#/entities/LateArrival" },
       "description": "Lecturer late arrival incident records."
+    },
+    "/lecture_exchanges/{exchangeId}": {
+      "schema": { "$ref": "#/entities/LectureExchange" },
+      "description": "Mutual lecture exchange records."
+    },
+    "/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/BatchCatalog" },
+      "description": "Saved batch codes for autocomplete suggestions."
+    },
+    "/course_modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/CourseModuleCatalog" },
+      "description": "Saved academic module names for autocomplete suggestions."
+    },
+    "/lecture_cancellations/{cancelId}": {
+      "schema": { "$ref": "#/entities/LectureCancellation" },
+      "description": "Lecture cancellation and reschedule tracking records."
     },
     "/modules/{moduleId}": {
       "schema": { "$ref": "#/entities/SystemModule" },

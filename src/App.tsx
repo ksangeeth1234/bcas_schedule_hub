@@ -15,8 +15,12 @@ import { handleFirestoreError, OperationType } from './core/firebase/errors';
 import { ensureMasterDataSeeded, seedMasterDirectoryIfMissing } from './core/master/seedService';
 import type {
   AppPageId,
+  BatchCatalogRecord,
+  CourseModuleCatalogRecord,
   Department,
   LateArrivalRecord,
+  LectureCancellationRecord,
+  LectureExchangeRecord,
   Lecturer,
   SystemModuleRecord,
   SystemSettings,
@@ -29,6 +33,8 @@ import { DashboardPage } from './modules/late-arrivals/DashboardPage';
 import { LateArrivalsPage } from './modules/late-arrivals/LateArrivalsPage';
 import { ReportsPage } from './modules/late-arrivals/ReportsPage';
 import { formatDateDisplay } from './modules/late-arrivals/timeUtils';
+import { LectureCancellationPage } from './modules/lecture-cancellations/LectureCancellationPage';
+import { LectureExchangePage } from './modules/lecture-exchanges/LectureExchangePage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { BackupRestorePage } from './pages/BackupRestorePage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
@@ -77,6 +83,10 @@ const AuthenticatedWorkspace: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [lecturers, setLecturers] = useState<Lecturer[]>([]);
   const [records, setRecords] = useState<LateArrivalRecord[]>([]);
+  const [exchangeRecords, setExchangeRecords] = useState<LectureExchangeRecord[]>([]);
+  const [cancellationRecords, setCancellationRecords] = useState<LectureCancellationRecord[]>([]);
+  const [batches, setBatches] = useState<BatchCatalogRecord[]>([]);
+  const [courseModules, setCourseModules] = useState<CourseModuleCatalogRecord[]>([]);
   const [modules, setModules] = useState<SystemModuleRecord[]>([]);
   const [systemSettings, setSystemSettings] = useState<SystemSettings | null>(null);
   const [loadingData, setLoadingData] = useState(true);
@@ -121,6 +131,10 @@ const AuthenticatedWorkspace: React.FC = () => {
       setDepartments([]);
       setLecturers([]);
       setRecords([]);
+      setExchangeRecords([]);
+      setCancellationRecords([]);
+      setBatches([]);
+      setCourseModules([]);
       setModules([]);
       setSystemSettings(null);
       setLoadingData(false);
@@ -176,6 +190,58 @@ const AuthenticatedWorkspace: React.FC = () => {
       (err) => handleFirestoreError(err, OperationType.LIST, 'late_arrivals')
     );
 
+    const unsubExchanges = onSnapshot(
+      query(collection(db, 'lecture_exchanges'), orderBy('date', 'desc'), limit(2000)),
+      (snap) => {
+        setExchangeRecords(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<LectureExchangeRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'lecture_exchanges')
+    );
+
+    const unsubCancellations = onSnapshot(
+      query(collection(db, 'lecture_cancellations'), orderBy('date', 'desc'), limit(2000)),
+      (snap) => {
+        setCancellationRecords(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<LectureCancellationRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'lecture_cancellations')
+    );
+
+    const unsubBatches = onSnapshot(
+      query(collection(db, 'batches'), orderBy('name', 'asc'), limit(500)),
+      (snap) => {
+        setBatches(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<BatchCatalogRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'batches')
+    );
+
+    const unsubCourseModules = onSnapshot(
+      query(collection(db, 'course_modules'), orderBy('name', 'asc'), limit(500)),
+      (snap) => {
+        setCourseModules(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<CourseModuleCatalogRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'course_modules')
+    );
+
     const unsubModules = onSnapshot(
       query(collection(db, 'modules'), limit(50)),
       (snap) => {
@@ -203,10 +269,31 @@ const AuthenticatedWorkspace: React.FC = () => {
       unsubDepts();
       unsubLecs();
       unsubRecs();
+      unsubExchanges();
+      unsubCancellations();
+      unsubBatches();
+      unsubCourseModules();
       unsubModules();
       unsubSettings();
     };
   }, [isActiveMember]);
+
+  const extraBatchNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const r of records) if (r.batchNumber) names.add(r.batchNumber);
+    for (const r of cancellationRecords) if (r.batchNumber) names.add(r.batchNumber);
+    return Array.from(names);
+  }, [records, cancellationRecords]);
+
+  const extraModuleNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const r of exchangeRecords) {
+      if (r.originalModule) names.add(r.originalModule);
+      if (r.conductedModule) names.add(r.conductedModule);
+    }
+    for (const r of cancellationRecords) if (r.moduleName) names.add(r.moduleName);
+    return Array.from(names);
+  }, [exchangeRecords, cancellationRecords]);
 
   // Scheduled Automatic Backup Trigger (Admin only, when due)
   useEffect(() => {
@@ -242,7 +329,9 @@ const AuthenticatedWorkspace: React.FC = () => {
   // Route guard when permissions change
   useEffect(() => {
     if (!isActiveMember) return;
-    if (activePage === 'reports' && !permissions.canGenerateReports) setActivePage('dashboard');
+    if (activePage === 'reports' && !permissions.canGenerateReports && !permissions.canEditRecords) {
+      setActivePage('dashboard');
+    }
     if (activePage === 'backup_restore' && !permissions.canAccessBackup) setActivePage('dashboard');
     if (activePage === 'user_management' && !permissions.canManageUsers) setActivePage('dashboard');
     if (activePage === 'audit_logs' && !permissions.canViewAuditLogs) setActivePage('dashboard');
@@ -319,6 +408,29 @@ const AuthenticatedWorkspace: React.FC = () => {
         />
       )}
 
+      {activePage === 'lecture_exchanges' && (
+        <LectureExchangePage
+          records={exchangeRecords}
+          lecturers={lecturers}
+          departments={departments}
+          loading={loadingData}
+        />
+      )}
+
+      {activePage === 'lecture_cancellations' && (
+        <LectureCancellationPage
+          records={cancellationRecords}
+          lecturers={lecturers}
+          departments={departments}
+          batches={batches}
+          courseModules={courseModules}
+          extraBatchNames={extraBatchNames}
+          extraModuleNames={extraModuleNames}
+          loading={loadingData}
+          onNavigate={setActivePage}
+        />
+      )}
+
       {activePage === 'lecturers' && (
         <LecturersPage
           lecturers={lecturers}
@@ -335,8 +447,15 @@ const AuthenticatedWorkspace: React.FC = () => {
         />
       )}
 
-      {activePage === 'reports' && permissions.canGenerateReports && (
-        <ReportsPage records={records} />
+      {activePage === 'reports' && (permissions.canGenerateReports || permissions.canEditRecords) && (
+        <ReportsPage
+          records={records}
+          exchangeRecords={exchangeRecords}
+          cancellationRecords={cancellationRecords}
+          departments={departments}
+          canViewLateReports={permissions.canGenerateReports}
+          isAdmin={permissions.isAdmin}
+        />
       )}
 
       {activePage === 'backup_restore' && permissions.canAccessBackup && (

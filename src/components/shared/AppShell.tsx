@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   Bell,
   Building2,
+  CalendarX2,
   Clock,
   DatabaseBackup,
   LayoutDashboard,
@@ -77,6 +79,20 @@ export const AppShell: React.FC<AppShellProps> = ({
       section: 'module',
     },
     {
+      id: 'lecture_exchanges',
+      label: 'Mutual Lecture Exchange',
+      icon: ArrowLeftRight,
+      visible: true,
+      section: 'module',
+    },
+    {
+      id: 'lecture_cancellations',
+      label: 'Lecture Cancellations',
+      icon: CalendarX2,
+      visible: true,
+      section: 'module',
+    },
+    {
       id: 'lecturers',
       label: 'Lecturers',
       icon: Users,
@@ -94,7 +110,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       id: 'reports',
       label: 'Reports',
       icon: BarChart3,
-      visible: permissions.canGenerateReports,
+      visible: permissions.canGenerateReports || permissions.canEditRecords,
       section: 'module',
     },
     {
@@ -154,7 +170,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="Main navigation">
         <div>
           <p className="px-3 mb-2 text-[11px] font-semibold tracking-wider text-slate-400">
-            Late Arrival Module
+            Schedule Modules
           </p>
           <div className="space-y-1">
             {moduleItems.map((item) => {

@@ -10,6 +10,8 @@ interface SmartLecturerInputProps {
   departments: Department[];
   selectedLecturerId: string;
   onSelectLecturer: (lecturer: Lecturer) => void;
+  placeholder?: string;
+  ariaLabel?: string;
 }
 
 export const SmartLecturerInput: React.FC<SmartLecturerInputProps> = ({
@@ -17,6 +19,8 @@ export const SmartLecturerInput: React.FC<SmartLecturerInputProps> = ({
   departments,
   selectedLecturerId,
   onSelectLecturer,
+  placeholder = 'Type lecturer name or staff code (e.g. Mr. Anis or LEC0006)...',
+  ariaLabel = 'Lecturer Name',
 }) => {
   const { userProfile } = useAuth();
   const { showToast } = useToast();
@@ -171,9 +175,9 @@ export const SmartLecturerInput: React.FC<SmartLecturerInputProps> = ({
             setQuery(e.target.value);
             setDropdownOpen(true);
           }}
-          placeholder="Type lecturer name or staff code (e.g. Mr. Anis or LEC0006)..."
+          placeholder={placeholder}
           className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F2D52] focus:outline-none focus:ring-2 focus:ring-[#0F2D52]/15"
-          aria-label="Lecturer Name"
+          aria-label={ariaLabel}
         />
         {query && (
           <button

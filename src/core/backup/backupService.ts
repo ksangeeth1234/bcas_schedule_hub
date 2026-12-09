@@ -19,7 +19,11 @@ import type { BackupHistoryRecord, UserProfile } from '../types';
 type BackupCollectionName =
   | 'departments'
   | 'lecturers'
+  | 'batches'
+  | 'course_modules'
   | 'late_arrivals'
+  | 'lecture_exchanges'
+  | 'lecture_cancellations'
   | 'user_invites'
   | 'modules'
   | 'system_settings';
@@ -32,7 +36,11 @@ interface SerializedBackupDoc {
 const BACKUP_COLLECTIONS: BackupCollectionName[] = [
   'departments',
   'lecturers',
+  'batches',
+  'course_modules',
   'late_arrivals',
+  'lecture_exchanges',
+  'lecture_cancellations',
   'user_invites',
   'modules',
   'system_settings',
@@ -70,7 +78,11 @@ export async function createFirestoreBackup(
   const collected: Record<BackupCollectionName, SerializedBackupDoc[]> = {
     departments: [],
     lecturers: [],
+    batches: [],
+    course_modules: [],
     late_arrivals: [],
+    lecture_exchanges: [],
+    lecture_cancellations: [],
     user_invites: [],
     modules: [],
     system_settings: [],
@@ -118,7 +130,11 @@ export async function createFirestoreBackup(
     const totalRecords =
       departmentCount +
       lecturerCount +
+      collected.batches.length +
+      collected.course_modules.length +
       lateArrivalCount +
+      collected.lecture_exchanges.length +
+      collected.lecture_cancellations.length +
       inviteCount +
       collected.modules.length +
       collected.system_settings.length;
@@ -206,7 +222,11 @@ export async function restoreFromBackup(
     const restoredByCollection: Record<BackupCollectionName, SerializedBackupDoc[]> = {
       departments: [],
       lecturers: [],
+      batches: [],
+      course_modules: [],
       late_arrivals: [],
+      lecture_exchanges: [],
+      lecture_cancellations: [],
       user_invites: [],
       modules: [],
       system_settings: [],
@@ -222,9 +242,13 @@ export async function restoreFromBackup(
       }
     }
 
-    // 3. Clear existing collections in reverse dependency order (late_arrivals -> lecturers -> departments -> user_invites -> modules)
+    // 3. Clear existing collections in reverse dependency order
     const deleteOrder: BackupCollectionName[] = [
+      'lecture_cancellations',
+      'lecture_exchanges',
       'late_arrivals',
+      'course_modules',
+      'batches',
       'lecturers',
       'departments',
       'user_invites',
@@ -243,11 +267,15 @@ export async function restoreFromBackup(
       }
     }
 
-    // 4. Write restored documents in forward dependency order (departments -> lecturers -> late_arrivals -> user_invites -> modules -> system_settings)
+    // 4. Write restored documents in forward dependency order
     const restoreOrder: BackupCollectionName[] = [
       'departments',
       'lecturers',
+      'batches',
+      'course_modules',
       'late_arrivals',
+      'lecture_exchanges',
+      'lecture_cancellations',
       'user_invites',
       'modules',
       'system_settings',
@@ -267,7 +295,11 @@ export async function restoreFromBackup(
             payload.createdBy = actor.uid;
             payload.createdAt = serverTimestamp();
           }
-          if (colName === 'late_arrivals') {
+          if (
+            colName === 'late_arrivals' ||
+            colName === 'lecture_exchanges' ||
+            colName === 'lecture_cancellations'
+          ) {
             payload.updatedBy = actor.uid;
             payload.createdByEmail = String(item.data.createdByEmail || actor.email);
           }

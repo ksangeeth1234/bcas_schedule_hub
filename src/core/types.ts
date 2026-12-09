@@ -85,6 +85,76 @@ export interface LateArrivalRecord {
   updatedAt: Timestamp | null;
 }
 
+export interface LectureExchangeRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  year: number;
+  month: number; // 1..12
+  yearMonth: string; // YYYY-MM
+  program: string;
+  departmentId: string;
+  departmentName: string;
+  originalModule: string;
+  originalLecturerId: string;
+  originalLecturerCode: string;
+  originalLecturerName: string;
+  conductedModule: string;
+  actingLecturerId: string;
+  actingLecturerCode: string;
+  actingLecturerName: string;
+  remark: string;
+  createdBy: string;
+  createdByEmail: string;
+  updatedBy: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface BatchCatalogRecord {
+  id: string;
+  name: string;
+  nameLower: string;
+  createdBy: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface CourseModuleCatalogRecord {
+  id: string;
+  name: string;
+  nameLower: string;
+  createdBy: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export type CancellationStatus = 'Cancelled' | 'Re-scheduled';
+
+export interface LectureCancellationRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  year: number;
+  month: number; // 1..12
+  yearMonth: string; // YYYY-MM
+  batchNumber: string;
+  departmentId: string;
+  departmentName: string;
+  moduleName: string;
+  lecturerId: string;
+  lecturerCode: string;
+  lecturerName: string;
+  status: CancellationStatus;
+  rescheduledDate?: string; // YYYY-MM-DD when Re-scheduled
+  rescheduledYearMonth?: string; // YYYY-MM when Re-scheduled
+  rescheduledConducted: boolean;
+  remark: string;
+  createdBy: string;
+  createdByEmail: string;
+  updatedBy: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface SystemModuleRecord {
   id: string;
   moduleKey: string;
@@ -140,6 +210,8 @@ export interface SystemSettings {
 export type AppPageId =
   | 'dashboard'
   | 'late_arrivals'
+  | 'lecture_exchanges'
+  | 'lecture_cancellations'
   | 'lecturers'
   | 'departments'
   | 'reports'
